@@ -15,9 +15,9 @@ pub struct Task {
     pub title: String,
 
     // --- 行動の解像度（IPOモデル） ---
-    pub input: Option<String>, // 準備
-    pub action: String,        // 具体的な手順（1〜2分でできる最小単位）
-    pub output: String,        // 終わり・完了条件
+    pub input: String,  // 準備
+    pub action: String, // 具体的な手順（1〜2分でできる最小単位）
+    pub output: String, // 終わり・完了条件
 
     // --- 無気力・先延ばし対策（行動科学の要素） ---
     pub not_to_do: Option<String>, // やらないこと,ここまではやらなくていい、やったら行けない妨げ

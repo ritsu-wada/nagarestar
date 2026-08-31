@@ -43,56 +43,13 @@ fn main() {
                 print_all_task(tree);
             }
             _ => {
-                let mut tree = make_tree(&conn);
+                let tree = make_tree(&conn);
                 let next_task = calc_next_todo(tree);
                 if let Some(task) = next_task {
                     print_task(task);
                 }
             }
         },
-        // need to change
-        Actions::AddWish { title, deadline } => {
-            if let Err(e) = add_wish(&conn, title, deadline) {
-                eprintln!("Error: {}", e);
-            }
-        }
-        Actions::AddTask {
-            title,
-            input,
-            action,
-            output,
-            weight,
-            root_id,
-        } => {
-            if let Err(e) = add_task(&conn, title, input, action, output, weight, root_id) {
-                println!("Error: {}", e);
-            }
-        }
-        Actions::Start { id } => {
-            println!("!!! Start a task !!! ID: {}", id);
-            println!("now happend nothing");
-        }
-        Actions::Cmp { id } => match complete_task(&conn, id) {
-            Ok(c) => {
-                println!("Good job !! You Complete ID: {}", id);
-                c
-            }
-            Err(e) => {
-                eprintln!("Error: {}", e);
-            }
-        },
-        Actions::Edit {
-            root_id,
-            title,
-            input,
-            action,
-            output,
-            weight,
-        } => {
-            if let Err(e) = edit_task(&conn, root_id, title, input, action, output, weight) {
-                println!("Error: {}", e);
-            }
-        }
         Actions::Delete { target } => match target {
             Target::Wish { id } => {
                 let value = id.expect(" need target's ID --id ");

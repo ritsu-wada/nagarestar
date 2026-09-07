@@ -1,13 +1,16 @@
+use clap::Parser;
+use inquire::Select;
+
 mod calc;
 mod cli;
+mod ctl;
 mod db;
 mod models;
 
 use calc::*;
-use clap::Parser;
 use cli::*;
+use ctl::*;
 use db::*;
-use inquire::Text;
 
 fn main() {
     if cfg!(debug_assertions) {
@@ -68,18 +71,25 @@ fn main() {
                 println!("Sorry I cant sport that function")
             }
         },
-        Actions::Ctl => {
-            // let title = Text::new("please tell me your wish ? *~")
-            //     .with_default("Ritsu")
-            //     .with_help_message("Please type some message")
-            //     .prompt();
-            let title = Text::new("hi im nagarestar !")
-                .with_help_message("please tell me your wish ? *~")
-                .prompt();
-            match title {
-                Ok(context) => println!("your wish is *{}*", context),
-                Err(_) => println!("Error"),
+        Actions::Ctl => loop {
+            let options = vec![MainAction::Wish, MainAction::List, MainAction::Exit];
+            let choice = Select::new("hi what do you want to do ?", options).prompt();
+            match choice {
+                Ok(c) => match c {
+                    MainAction::Wish => {
+                        if let Err(e) = listin_wish(&conn) {
+                            println!("Error: {}", e);
+                        };
+                    }
+                    MainAction::List => println!("{c}"),
+                    MainAction::Exit => {
+                        println!("bye~");
+                        break;
+                    }
+                },
+                Err(e) => println!("ERROR: {}", e),
             }
-        }
+            println!("Ok, what do next ?");
+        },
     }
 }

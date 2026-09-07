@@ -53,9 +53,10 @@ pub fn print_wishes(wish_vec: Vec<Wish>) {
     for wish in wish_vec {
         println!("[ID:{} wish]:", wish.id);
         if let Some(date) = wish.deadline {
-            print!("DeadLine: {}/n", date);
+            print!("DeadLine: {}\n", date);
         }
         println!("　　TITLE: {}", wish.title);
+        println!("    PRIORITY : {}", wish.priority);
     }
 }
 

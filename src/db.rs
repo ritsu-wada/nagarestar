@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use rusqlite::{Connection, Result};
 use std::path::PathBuf;
 
@@ -24,166 +23,67 @@ pub fn setup_db(data_path: PathBuf) -> Result<Connection> {
     let conn = Connection::open(data_path)?;
     conn.execute("PRAGMA foreign_keys = ON;", [])?;
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS wishes (
+        "CREATE TABLE IF NOT EXISTS do (
             id INTEGER PRIMARY KEY,
-            title TEXT NOT NULL,
-            deadline DATETIME NOT NULL,
-            priority INTEGER NOT NULL
+            timestamp TEXT NOT NULL,
+            title TEXT NOT NULL
         )",
         (),
     )?;
 
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS tasks (
+        "CREATE TABLE IF NOT EXISTS memo_pool (
             id INTEGER PRIMARY KEY,
-            root_id INTEGER NOT NULL,
-            title TEXT NOT NULL,
+            do_id INTEGER,
+            timestamp TEXT NOT NULL,
+            content TEXT NOT NULL,
 
-            input TEXT NOT NULL,
-            action TEXT NOT NULL,
-            output TEXT NOT NULL,
-
-            not_to_do TEXT,
-            scheduled_at TEXT,
-            weight INTEGER NOT NULL, 
-
-            FOREIGN KEY (root_id) REFERENCES wishes(id) ON DELETE CASCADE
+            FOREIGN KEY (do_id) REFERENCES do(id) ON DELETE CASCADE
         )",
-        (),
-    )?;
-
-    conn.execute(
-        "
-            CREATE TABLE IF NOT EXISTS done_tasks (
-                id INTEGER PRIMARY KEY,
-                root_id INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                completed_at DATETIME NOT NULL
-            )
-        ",
         (),
     )?;
 
     Ok(conn)
 }
 
-pub fn edit_wish(conn: &Connection, wish: Wish) -> Result<()> {
+pub fn add_memo(
+    conn: &Connection,
+    do_id: Option<i32>,
+    timestamp: String,
+    content: String,
+) -> Result<()> {
     conn.execute(
-        "UPDATE wish
-         SET title = ?1,
-             deadline = ?2,
-             priority = ?3
-         WHERE id = ?4",
-        (wish.title, wish.deadline, wish.priority, wish.id),
+        "INSERT INTO memo_pool (do_id, timestamp, content) VALUES (?1, ?2, ?3)",
+        (do_id, timestamp, content),
     )?;
     Ok(())
 }
 
-pub fn edit_task(conn: &Connection, task: Task) -> Result<()> {
-    // 静的ステークホルダー、配列化タプルを渡すことができる
-    conn.execute(
-        "UPDATE tasks
-         SET root_id = ?1, title = ?2, input = ?3, action = ?4,
-          output = ?5, not_to_do = ?6, scheduled_at = ?7, weight = ?8, 
-         WHERE id = ?9",
-        (
-            task.root_id,
-            task.title,
-            task.input,
-            task.action,
-            task.output,
-            task.not_to_do,
-            task.scheduled_at,
-            task.weight,
-            task.id,
-        ),
-    )?;
-    Ok(())
-}
-
-pub fn add_wish(conn: &Connection, wish: Wish) -> Result<()> {
-    conn.execute(
-        "INSERT INTO wishes (title, deadline, priority) VALUES (?1, ?2, ?3)",
-        (wish.title, wish.deadline, wish.priority),
-    )?;
-    Ok(())
-}
-
-pub fn add_task(conn: &Connection, task: Task) -> Result<()> {
-    // 静的ステークホルダー、配列化タプルを渡すことができる
-    conn.execute(
-        "INSERT INTO tasks (root_id, title, input, action, output, not_to_do, scheduled_at, weight) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-        (task.root_id,task.title,task.input,task.action,task.output,task.not_to_do,task.scheduled_at,task.weight),
-    )?;
-    Ok(())
-}
-
-pub fn get_tasks(conn: &Connection) -> Result<Vec<Task>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, root_id, title, input, action, output, not_to_do, scheduled_at, weight FROM tasks",
-    )?;
-    let task_iter = stmt.query_map([], |row| {
-        Ok(Task {
-            id: row.get(0)?,
-            root_id: row.get(1)?,
-            title: row.get(2)?,
-
-            input: row.get(3)?,
-            action: row.get(4)?,
-            output: row.get(5)?,
-
-            not_to_do: row.get(6)?,
-            scheduled_at: row.get(7)?,
-            weight: row.get(8)?,
-        })
-    })?;
-    let tasks: Result<Vec<Task>> = task_iter.collect();
-    tasks
-}
-
-pub fn get_wishes(conn: &Connection) -> Result<Vec<Wish>> {
+pub fn get_pool(conn: &Connection) -> Result<Vec<Memo>> {
     let mut stmt =
-        conn.prepare("SELECT id, title, deadline, priority FROM wishes ORDER BY deadline ASC")?;
-    let wish_iter = stmt.query_map([], |row| {
-        Ok(Wish {
+        conn.prepare("SELECT id, do_id, timestamp, content FROM memo_pool ORDER BY timestamp ASC")?;
+    let pool_iter = stmt.query_map([], |row| {
+        Ok(Memo {
             id: row.get(0)?,
-            title: row.get(1)?,
-            deadline: row.get(2)?,
-            priority: row.get(3)?,
+            do_id: row.get(1)?,
+            timestamp: row.get(2)?,
+            content: row.get(3)?,
         })
     })?;
-    let wishes: Result<Vec<Wish>> = wish_iter.collect();
-    wishes
+    let pool: Result<Vec<Memo>> = pool_iter.collect();
+    pool
 }
 
-pub fn get_done_tasks(conn: &Connection) -> Result<Vec<DoneTask>> {
-    let mut stmt = conn.prepare("SELECT id, root_id, title, completed_at")?;
-    let done_task_iter = stmt.query_map([], |row| {
-        Ok(DoneTask {
-            id: row.get(0)?,
-            root_id: row.get(1)?,
-            title: row.get(2)?,
-            completed_at: row.get(3)?,
-        })
-    })?;
-    let done_tasks: Result<Vec<DoneTask>> = done_task_iter.collect();
-    done_tasks
-}
-
-pub fn complete_task(conn: &Connection, task: Task, time: DateTime<Utc>) -> Result<()> {
-    conn.execute(
-        "INSERT INTO done_tasks (root_id, title, completed_at) VALUES (?1,?2,?3)",
-        (task.root_id, task.title, time),
-    )?;
+pub fn delete_memo(conn: &Connection, id: i32) -> Result<()> {
+    conn.execute("DELETE FROM memo_pool WHERE id = (?1)", (id,))?;
     Ok(())
 }
-
-pub fn delete_task(conn: &Connection, id: i32) -> Result<()> {
-    conn.execute("DELETE FROM tasks WHERE id = (?1)", (id,))?;
+pub fn delete_all_memo(conn: &Connection) -> Result<()> {
+    conn.execute("DELETE FROM memo_pool;", [])?;
     Ok(())
 }
 //before
-pub fn delete_wish(conn: &Connection, id: i32) -> Result<()> {
-    conn.execute("DELETE FROM wishes WHERE id = (?1)", (id,))?;
+pub fn delete_do(conn: &Connection, id: i32) -> Result<()> {
+    conn.execute("DELETE FROM do WHERE id = (?1)", (id,))?;
     Ok(())
 }

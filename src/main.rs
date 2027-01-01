@@ -1,6 +1,6 @@
 use chrono::Utc;
 use clap::Parser;
-use inquire::Select;
+use dialoguer::Confirm;
 
 mod cli;
 mod db;
@@ -46,15 +46,26 @@ fn main() {
                         eprintln!("Err {}", e);
                     }
                 } else {
-                    if let Err(e) = delete_all_memo(&conn) {
-                        eprintln!("Err {}", e);
+                    let prompt = format!("??? Really Delete All ???");
+                    let confirmed = Confirm::new()
+                        .with_prompt(prompt)
+                        .default(false)
+                        .interact()
+                        .unwrap_or_else(|e| {
+                            eprintln!("Error: {}", e);
+                            false
+                        });
+                    if confirmed {
+                        if let Err(e) = delete_all_memo(&conn) {
+                            eprintln!("Err {}", e);
+                        }
+                    } else {
+                        println!("Canceled")
                     }
                 }
             }
         },
         // start CTL
-        _ => loop {
-            println!("starting CTL !!!!!!!!!!!");
-        },
+        _ => loop {},
     }
 }

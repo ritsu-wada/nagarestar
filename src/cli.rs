@@ -1,8 +1,6 @@
 use chrono::*;
 use clap::{Parser, Subcommand};
 
-use crate::models::*;
-
 #[derive(Parser)]
 #[command(
     name= "ns",
@@ -17,7 +15,7 @@ pub struct Cli {
 pub enum Args {
     #[command(alias = "a")]
     Add { content: String },
-    #[command(alias = "ls,l")] // alias for list
+    #[command(alias = "l")] // alias for list
     List,
     #[command(alias = "d")]
     Delete { id: Option<i32> },
